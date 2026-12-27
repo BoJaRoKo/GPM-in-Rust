@@ -11,7 +11,7 @@
 	and ST = Newarray[index, (0,n)] 
 	and MachineMacro = Formarray [label, (1,6)][DEF, VAL, UPDATE, BIN, DEC, BAR] 
 	and MST = Formarray [logical, (0,38)][
-		-1, 4, ‘D’, ‘E’, ‘F’, -1
+		-1, 4, ‘D’, ‘E’, ‘F’, -1,
 		 0, 4, ‘V’, ‘A’, ‘L’, -2,
 		 6, 7, ‘U’, ‘P’, ‘D’, ‘A’, ‘T’, ‘E’, -3,
 		12, 4, ‘B’, ‘I’, ‘N’, -4,
@@ -26,7 +26,7 @@
 §2	let routine Load be 
 		§ test H = 0
 			then do WriteSymbol[A] 
-			or do ST[S], S := A, P+1 
+			or do ST[S], S := A, S+1 
 		return §
 	
 	and routine NextCh be 
@@ -88,7 +88,7 @@ Q2:	NextCh
 Fn:	H, S, F, ST[S], ST[S+1], ST[S+2],ST[S+3] := S+3, S+4, S+1, H, F, 0, 0
 	go to Start
 	
-Nextltem : if H = 0 go to Copy
+NextItem: if H = 0 go to Copy
 	H,S,ST[H],ST[S] := S,S+1,S-H-ST[H],0 
 	go to Start
 	
@@ -96,7 +96,7 @@ Apply:	if P>F go to Monitor1
 	if H=0 go to Copy
 	F, P, H, S, ST[H], ST[S], ST[F-1], ST[F],ST[F+1] := ST[F], F, ST[F-1], S+1 ,S-H, Marker, S-F+2, P, C 
 	unless H=0 do
-		ST[H] := ST[h]+ST[P-1]
+		ST[H] := ST[H]+ST[P-1]
 	Find[P+2]
 	JumpIfMarked[ST[W]]
 	C := W+1 
@@ -106,7 +106,7 @@ LoadArg: if P=0 go to H=0 → Copy,Monitor2
 	NextCh 
 	W := P+2
 	if Number[A]<0 go to Monitor3
-	for f=0 to Number[A]-1 do
+	for r=0 to Number[A]-1 do
 		§ 	W := W+ST[W]
 			if ST[W]=Marker go to Monitor4§
 		for r=1 to ST[W]-1 do
@@ -118,7 +118,7 @@ EndFn: if F>P go to Monitor5
 	ST[S], A := E, S
 	while ST[A]>=P-1+ST[P-1] do
 		ST[A], A := ST[A]-ST[P-1], ST[A]
-	W := ST[A}
+	W := ST[A]
 	while W>P-1 do
 		W := ST[W]
 	ST[A]:= W 
@@ -160,9 +160,9 @@ BIN: W, A :=0, ST[P+7]=‘+’ → P+8,
 			   P+7
 	until ST[A] = Marker do
 		§ let x = Number [ST[A]]
-			unless 0 <= x <= 9 go to Monitor1O 
+			unless 0 <= x <= 9 go to Monitor10 
 			W,A := 10*W+x, A+1 §
-	S, ST[S] := S+1, ST[P+7]=‘-’ → -W*W, 
+	S, ST[S] := S+1, ST[P+7]=‘-’ → -W, W 
 	go to EndFn
 	
 DEC: W:=ST[P+7]
@@ -171,16 +171,16 @@ DEC: W:=ST[P+7]
 			Load §
 	§2.1 let W1 = 1
 		until 10*W1> W do W1 := 10*W1
-		§2.2 A, W, W1 := Char[Quot[W,W1]], Rem[W,W1],W1/l0
+		§2.2 A, W, W1 := Char[Quot[W,W1]], Rem[W,W1],W1/10
 			Load §2.2
-		repeat until 1+1 <1	§2.1
+		repeat until W1 <1	§2.1
 
 	go to EndFn
 
-BAR: W, A : = ST[P+9], ST[P+1l]
+BAR: W, A := ST[P+9], ST[P+11]
 	A := ST[P+7]=‘+’ → W+A,
 		 ST[P+7]=‘-’ → W-A,
-		 ST[P+7]=‘x’ → W*A,
+		 ST[P+7]=‘×’ → W*A,
 		 ST[P+7]=‘/’ → Quot[W, A],
 		 Rem[W, A]
 	Load
@@ -190,39 +190,41 @@ BAR: W, A : = ST[P+9], ST[P+1l]
 §3 let routine Item[x] be 
 	§3.1 let a,h = A,H 
 		H := 0
-		for k=1 to ST[x]=0 → S-x-1, ST[x]-l do
+		for k=1 to ST[x]=0 → S-x-1, ST[x]-1 do
 			§ A := ST[x+k]
 				Load § 
 		if ST[x]=0 do
 			Write[‘...*t(Incomplete)’]
-		A,H := a, h return §3.1
+		A,H := a, h
+		return §3.1
 ||		This routine outputs the item on the stack starting at
 ||	ST[x]. If the item is not complete, printing stops at 
 ||	ST[S-1] and is followed by ‘...(Incomplete)’.
 
 || Monitor Entries and Effects
 Monitor1:	|| Unmatched ; in definition string. Treated
-			|| as(;}
-	Write[‘*nMONITOR: Unmatched semicolon in definition of’]
+			|| as <;>
+	Write[‘*nMONITOR: Unmatched semicolon in definition of ’]
 	Item[P+2]
 	Write[‘*nIf this had been quoted the result would be *n’] 
 	go to Copy
 	
 Monitor2:	||Unquoted ~ in argument list in input stream. Treated as <~> 
-	Write[‘*nMONITOR: Unquoted tilde in argument list off’]
+	Write[‘*nMONITOR: Unquoted tilde in argument list of ’]
 	Item[F+2]
 	Write[‘*nIf this had been quoted the result would be *n’] 
 	go to Copy
 
 Monitor3:	|| Impossible character (negative) as argument number. Terminate.
-	Write[‘*nMONITOR:	Impossible argument number in definition of ’]
+	Write[‘*nMONITOR: Impossible argument number in definition of ’]
 	Item[P+2] 
 	go to Monitor11
 	
-Monitor4:	 Not enough arguments supplied in call. Terminate.
+Monitor4:	|| Not enough arguments supplied in call. Terminate.
 	Write[‘*nMONITOR: No argument ’]
-	H := 0 Load
-	Write[‘*n in call for ’]
+	H := 0
+	Load
+	Write[‘in call for ’]
 	Item[P+2] 
 	go to Monitor11
 	
@@ -235,9 +237,9 @@ Monitor5:	|| Terminator in impossible place; if C=0, this is the input stream.
 		go to Monitor11	§
 	Write[‘argument list for ’]
 	Item[F+2]
-	Write[‘*nProbably due to a semicolon missing from the definition off’]
+	Write[‘*nProbably due to a semicolon missing from the definition of ’]
 	Item[P+2]
-	Write[‘*nIf a final semicolon is added the result is n’]
+	Write[‘*nIf a final semicolon is added the result is *n’]
 	C := C-1 
 	go to Apply
 	
@@ -246,20 +248,21 @@ Monitor7:	|| Undefined macro name: Terminate.
 	Item[W]
 	go to Monitor11
 	
-Monitor8:	||	Wrong exit {not C=H=0). Machine error: Terminate.
-	Write[‘*nMONITOR: Unmatched >. Probably machine error. ’] 
+Monitor8:	||	Wrong exit (not C=H=0). Machine error: Terminate.
+	Write[‘*nMONITOR: Unmatched >. Probably machine error.’] 
 	go to Monitor11
-Monitor9:	11 Update string too long: Terminate.
+Monitor9:	|| Update string too long: Terminate.
 	Write[‘*nMONITOR: Update argument too long for ’]
-	Item[P+9] go to Monitor11
+	Item[P+9]
+	go to Monitor11
 
 Monitor10:	||	Non-digit in argument for BIN. Terminate.
-	Write[‘*nMONITOR: Non-digit in number ’]
+	Write[‘*nMONITOR: Non-digit in number’]
 	go to Monitor11
 	
 Monitor11:	||	General monitor after irremediable errors.
 	W:= 20
-	Write[‘*nCurrent macros are ’]
+	Write[‘*nCurrent macros are’]
 	until P=F= 0 do 
 		§4 let W1 be index
 		test P>F
@@ -277,9 +280,9 @@ Monitor11:	||	General monitor after irremediable errors.
 			unless W=1 do
 				Write[‘*nArg ’, r, ‘*t’] §4.1
 		W:= 1 §4
-		Write[‘*nEnd of monitor printing’]
-		A := ‘Q’
-		Load
+	Write[‘*nEnd of monitor printing’]
+	A := ‘Q’
+	Load
 	go to P>F → EndFn, Start §1
 
 || End of CPL program for GPM.
